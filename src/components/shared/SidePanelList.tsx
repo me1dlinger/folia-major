@@ -171,8 +171,8 @@ export const TrackListItem = React.memo<{
     isActive?: boolean;
     albumTrackLabel?: string | null;
     /**
-     * 专辑页那类列表的音轨号：给了（哪怕是 null）就在封面左边留出一列，号码缺失的行留空——
-     * 整列宽度固定、右对齐、等宽数字、淡淡的，像一张专辑曲目表；不给就不占这一列。
+     * 专辑页那类列表的曲号：给了就贴在歌名前面（淡淡的小字，不另占一列——面板窄，另占一列会把歌名挤没）；
+     * 缺号码的行没有这个前缀，歌名自然往前。不给就完全不显示。
      */
     leadingTrackNumber?: string | null;
 }>(({ track, index, style, onPlay, onAddToQueue, onCollect, isUnavailable, isActive, albumTrackLabel, leadingTrackNumber }) => {
@@ -185,9 +185,9 @@ export const TrackListItem = React.memo<{
             style={style} 
             className="px-2 py-1"
         >
-            <div 
+            <div
                 onClick={isUnavailable ? undefined : onPlay}
-                className={`flex items-center gap-3 p-2 rounded-lg transition-colors w-full h-full ${
+                className={`relative flex items-center gap-2.5 p-2 rounded-lg transition-colors w-full h-full ${
                     isUnavailable 
                         ? 'opacity-40 cursor-not-allowed' 
                         : isActive
@@ -195,16 +195,8 @@ export const TrackListItem = React.memo<{
                             : 'hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer group'
                 }`}
             >
-                {/* 专辑曲目表那列曲号：宽度固定、右对齐、等宽数字；号码缺失的行留空，行与行不跳。 */}
-                {leadingTrackNumber !== undefined && (
-                    <span
-                        aria-hidden={!leadingTrackNumber}
-                        data-track-number={leadingTrackNumber ?? ''}
-                        className="w-7 shrink-0 self-center text-right text-[11px] font-medium tabular-nums opacity-45"
-                    >
-                        {leadingTrackNumber ?? ''}
-                    </span>
-                )}
+                {/* 曲号贴着歌名（不再单占左边一列）：面板本来就窄，那一列会把歌名压到只剩几个字。
+                    缺号码的行就没有这个前缀，标题自然前移。 */}
                 <div className="relative w-10 h-10 shrink-0 rounded overflow-hidden bg-zinc-200 dark:bg-zinc-800">
                     {coverUrl && (
                         <img 
@@ -222,6 +214,14 @@ export const TrackListItem = React.memo<{
                 </div>
                 <div className="flex flex-col min-w-0 flex-1 justify-center">
                     <div className="flex min-w-0 items-baseline gap-1.5 leading-tight">
+                        {leadingTrackNumber ? (
+                            <span
+                                data-track-number={leadingTrackNumber}
+                                className="shrink-0 text-[10px] font-medium tabular-nums opacity-45"
+                            >
+                                {leadingTrackNumber}
+                            </span>
+                        ) : null}
                         <span className="text-sm font-semibold truncate">{track.name}</span>
                         {albumTrackLabel && (
                             <span className="shrink-0 text-[10px] font-medium tabular-nums opacity-45">
@@ -231,33 +231,38 @@ export const TrackListItem = React.memo<{
                     </div>
                     <div className="text-[10px] opacity-60 truncate leading-tight mt-0.5">{artistName}</div>
                 </div>
-                {!isUnavailable && onCollect && (
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onCollect();
-                        }}
-                        className="p-2 ml-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 opacity-0 group-hover:opacity-100 transition-all shrink-0"
-                        title={t('scratchpad.collect')}
-                        aria-label={t('scratchpad.collect')}
-                        data-track-action="collect"
-                        style={{ color: 'var(--text-secondary)' }}
-                    >
-                        <NotebookPen size={15} />
-                    </button>
-                )}
-                {!isUnavailable && onAddToQueue && (
-                    <button
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            onAddToQueue();
-                        }}
-                        className="p-2 ml-1 rounded-full hover:bg-black/10 dark:hover:bg-white/10 opacity-0 group-hover:opacity-100 transition-all shrink-0"
-                        title={t('navidrome.addToQueue')}
-                        style={{ color: 'var(--text-secondary)' }}
-                    >
-                        <Plus size={16} />
-                    </button>
+                {/* 行尾那两颗（收藏 / 入队）：浮在行上，不占排布的宽度——面板就那么大，占着的话歌名只剩几个字。 */}
+                {!isUnavailable && (onCollect || onAddToQueue) && (
+                    <div className="pointer-events-none absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-0.5 rounded-full opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100">
+                    {onCollect && (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onCollect();
+                            }}
+                            className="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+                            title={t('scratchpad.collect')}
+                            aria-label={t('scratchpad.collect')}
+                            data-track-action="collect"
+                            style={{ color: 'var(--text-secondary)' }}
+                        >
+                            <NotebookPen size={15} />
+                        </button>
+                    )}
+                    {onAddToQueue && (
+                        <button
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onAddToQueue();
+                            }}
+                            className="p-1.5 rounded-full hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+                            title={t('navidrome.addToQueue')}
+                            style={{ color: 'var(--text-secondary)' }}
+                        >
+                            <Plus size={16} />
+                        </button>
+                    )}
+                    </div>
                 )}
             </div>
         </div>
