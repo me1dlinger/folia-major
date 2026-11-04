@@ -6319,6 +6319,7 @@ export default {
     "fieldYear": "Tahun",
     "fieldPlayCount": "Jumlah Putar",
     "fieldFavorite": "Favorit",
-    "shufflePlayAll": "Acak putar semua"
+    "shufflePlayAll": "Acak putar semua",
+    "fieldTrack": "Nomor trek",
   }
 } as const;

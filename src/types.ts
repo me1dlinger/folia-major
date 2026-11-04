@@ -1382,6 +1382,9 @@ export interface SongResult {
   qqMid?: string;
   kgHash?: string;
   amllDbPlatform?: AmllDbPlatform;
+  /** 音轨号 / 碟号：专辑页的「音轨号」排序要用（本地与 Navidrome 的歌都填上，见各自适配器）。 */
+  trackNumber?: number;
+  discNumber?: number;
 }
 
 export interface OnlineLyricsState {

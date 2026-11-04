@@ -6319,6 +6319,7 @@ export default {
     "fieldYear": "年份",
     "fieldPlayCount": "播放次数",
     "fieldFavorite": "收藏",
-    "shufflePlayAll": "随机播放全部"
+    "shufflePlayAll": "随机播放全部",
+    "fieldTrack": "音轨号",
   }
 } as const;

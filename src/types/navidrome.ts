@@ -353,6 +353,9 @@ export interface NavidromeSong extends SongResult {
         year?: number;
         /** 流派。 */
         genre?: string;
+        /** 音轨号 / 碟号（专辑页的「音轨号」排序要用）。 */
+        track?: number;
+        discNumber?: number;
         replayGain?: SubsonicSong['replayGain'];
     };
     // For lyrics matching (similar to local songs)

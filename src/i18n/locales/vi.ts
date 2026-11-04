@@ -6320,5 +6320,6 @@ export default {
     "fieldPlayCount": "Số lần phát",
     "fieldFavorite": "Yêu thích",
     "shufflePlayAll": "Phát ngẫu nhiên tất cả",
+    "fieldTrack": "Số bài",
   },
 } as const;

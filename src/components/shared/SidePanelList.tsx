@@ -170,7 +170,12 @@ export const TrackListItem = React.memo<{
     isUnavailable?: boolean;
     isActive?: boolean;
     albumTrackLabel?: string | null;
-}>(({ track, index, style, onPlay, onAddToQueue, onCollect, isUnavailable, isActive, albumTrackLabel }) => {
+    /**
+     * 专辑页那类列表的音轨号：给了（哪怕是 null）就在封面左边留出一列，号码缺失的行留空——
+     * 整列宽度固定、右对齐、等宽数字、淡淡的，像一张专辑曲目表；不给就不占这一列。
+     */
+    leadingTrackNumber?: string | null;
+}>(({ track, index, style, onPlay, onAddToQueue, onCollect, isUnavailable, isActive, albumTrackLabel, leadingTrackNumber }) => {
     const { t } = useTranslation();
     const coverUrl = getSongCoverUrl(track) || '';
     const artistName = getSongArtistLabel(track).split(',')[0]?.trim() || 'Unknown Artist';
@@ -190,6 +195,16 @@ export const TrackListItem = React.memo<{
                             : 'hover:bg-black/5 dark:hover:bg-white/5 cursor-pointer group'
                 }`}
             >
+                {/* 专辑曲目表那列曲号：宽度固定、右对齐、等宽数字；号码缺失的行留空，行与行不跳。 */}
+                {leadingTrackNumber !== undefined && (
+                    <span
+                        aria-hidden={!leadingTrackNumber}
+                        data-track-number={leadingTrackNumber ?? ''}
+                        className="w-7 shrink-0 self-center text-right text-[11px] font-medium tabular-nums opacity-45"
+                    >
+                        {leadingTrackNumber ?? ''}
+                    </span>
+                )}
                 <div className="relative w-10 h-10 shrink-0 rounded overflow-hidden bg-zinc-200 dark:bg-zinc-800">
                     {coverUrl && (
                         <img 

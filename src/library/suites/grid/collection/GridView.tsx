@@ -61,8 +61,9 @@ import { SidePanelList, TrackListItem } from '../../../../components/shared/Side
 import { GridListSearchButton } from '../../../../components/shared/GridListSearchButton';
 import { LocalTrackSortDirectionButton, LocalTrackSortMenu } from '../../../../components/shared/LocalTrackSortMenu';
 import { TrackSortMenu } from '../../../../components/shared/TrackSortMenu';
-import { useTrackListSortStore } from '../../../core/trackSort/useTrackListSortStore';
-import { sortTracks, shuffleTracks, type TrackSortField } from '../../../../utils/trackSorting';
+import { useTrackListSort } from '../../../core/trackSort/useTrackListSortStore';
+import { trackSortScopeOf } from '../../../core/trackSort/trackSortScope';
+import { formatSongTrackNumber, sortTracks, shuffleTracks, type TrackSortField } from '../../../../utils/trackSorting';
 import { isNavidromeSongListType } from '../../../core/collection/navidromeSongLists';
 import { useLongPress } from '../../../../hooks/useLongPress';
 import { CustomSelect } from '../../../../components/shared/CustomSelect';
@@ -227,6 +228,7 @@ const TRACK_SORT_FIELD_LABEL_KEYS: Record<TrackSortField, string> = {
     name: 'trackSort.fieldName',
     artist: 'trackSort.fieldArtist',
     album: 'trackSort.fieldAlbum',
+    track: 'trackSort.fieldTrack',
     duration: 'trackSort.fieldDuration',
     addedAt: 'trackSort.fieldAddedAt',
     lastPlayed: 'trackSort.fieldLastPlayed',
@@ -501,10 +503,13 @@ export const GridView: React.FC<GridViewProps> = ({
     const handleLocalTrackSortFieldChange = useLocalTrackSortStore(state => state.setField);
     const handleLocalTrackSortDirectionChange = useLocalTrackSortStore(state => state.setDirection);
     // Navidrome / 在线集合曲目列表的排序选择（见 useTrackListSortStore），与本地那套分开。
-    const trackSortField = useTrackListSortStore(state => state.field);
-    const trackSortDirection = useTrackListSortStore(state => state.direction);
-    const handleTrackSortFieldChange = useTrackListSortStore(state => state.setField);
-    const handleTrackSortDirectionChange = useTrackListSortStore(state => state.setDirection);
+    // **每个集合自己一份**：这个页面改排序不影响别的页面（scope 按集合身份算，见 trackSortScopeOf）。
+    const {
+        field: trackSortField,
+        direction: trackSortDirection,
+        setField: handleTrackSortFieldChange,
+        setDirection: handleTrackSortDirectionChange,
+    } = useTrackListSort(trackSortScopeOf(collection));
     const [isEditMode, setIsEditMode] = useState(false);
     const [editableTitle, setEditableTitle] = useState(title);
     const [isPlaylistPickerOpen, setIsPlaylistPickerOpen] = useState(false);
@@ -595,6 +600,11 @@ export const GridView: React.FC<GridViewProps> = ({
         return (songs: SongResult[]) => collectScope(songs, origin);
     }, [collectScope, collectionName]);
     const localSongsById = useMemo(() => new Map(localSongs?.map(song => [song.id, song])), [localSongs]);
+    // 专辑页（这里就是一张专辑的曲目表）：列表最左那列曲号。多碟写成「2-3」；没有曲号的行留空，
+    // 整列宽度固定，行与行不跳。别的列表（歌单、全部曲目…）不占这一列。
+    const getLeadingTrackNumber = useCallback((track: SongResult): string | null => (
+        isAlbumCollection ? formatSongTrackNumber(track) : null
+    ), [isAlbumCollection]);
     // 只有能选专辑号排序的本地列表才挂轨道号；本地歌单等自定义顺序的列表不属于这个语境。
     const getAlbumTrackLabel = useCallback((track: SongResult): string | null => {
         if (!supportsLocalTrackSorting) return null;
@@ -2389,6 +2399,7 @@ export const GridView: React.FC<GridViewProps> = ({
                             isUnavailable={isSongUnavailable(track)}
                             isActive={index === listFocusedIndex}
                             albumTrackLabel={getAlbumTrackLabel(track)}
+                            leadingTrackNumber={isAlbumCollection ? getLeadingTrackNumber(track) : undefined}
                             onPlay={() => {
                                 onSelectTrack?.(track, playableTracks);
                             }}

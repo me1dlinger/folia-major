@@ -12,7 +12,8 @@ import { useCollectionView } from '../../core/collection/useCollectionView';
 import { useCollectionActions } from '../../core/collection/mutations/useCollectionActions';
 import { useCollectionMutationSnapshot } from '../../core/collection/mutations/useCollectionMutations';
 import { useLocalTrackSortStore } from '../../core/directory/useLocalTrackSortStore';
-import { useTrackListSortStore } from '../../core/trackSort/useTrackListSortStore';
+import { useTrackListSort } from '../../core/trackSort/useTrackListSortStore';
+import { trackSortScopeOf } from '../../core/trackSort/trackSortScope';
 import { isNavidromeSongListType } from '../../core/collection/navidromeSongLists';
 import { sortTracks, TRACK_SORT_FIELDS, type TrackSortField } from '../../../utils/trackSorting';
 
@@ -21,6 +22,7 @@ const TRACK_SORT_FIELD_LABEL_KEYS: Record<TrackSortField, string> = {
     name: 'trackSort.fieldName',
     artist: 'trackSort.fieldArtist',
     album: 'trackSort.fieldAlbum',
+    track: 'trackSort.fieldTrack',
     duration: 'trackSort.fieldDuration',
     addedAt: 'trackSort.fieldAddedAt',
     lastPlayed: 'trackSort.fieldLastPlayed',
@@ -97,11 +99,14 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     const sortDirection = useLocalTrackSortStore(state => state.direction);
     const setSortField = useLocalTrackSortStore(state => state.setField);
     const setSortDirection = useLocalTrackSortStore(state => state.setDirection);
-    // Navidrome / 在线集合：本地那套只管文件夹，这里给通用曲目排序（字段 + 方向，跨越 renderer 缓存）。
-    const trackSortField = useTrackListSortStore(state => state.field);
-    const trackSortDirection = useTrackListSortStore(state => state.direction);
-    const setTrackSortField = useTrackListSortStore(state => state.setField);
-    const setTrackSortDirection = useTrackListSortStore(state => state.setDirection);
+    // Navidrome / 在线集合：本地那套只管文件夹，这里给通用曲目排序（字段 + 方向）。
+    // **每个集合自己一份**：这个页面改排序不影响别的页面（scope 按集合身份算，见 trackSortScopeOf）。
+    const {
+        field: trackSortField,
+        direction: trackSortDirection,
+        setField: setTrackSortField,
+        setDirection: setTrackSortDirection,
+    } = useTrackListSort(trackSortScopeOf(collection));
     // 「最近加入 / 最近播放 / 最多播放」的顺序由服务器端 / 摊平时固定，不给手动排序（见 core/collection/navidromeSongLists）。
     const supportsTrackListSorting = !supportsLocalTrackSorting && tracks.length > 0
         && !isNavidromeSongListType(collection.type);

@@ -705,6 +705,8 @@ export const navidromeApi = {
                 playCount: song.playCount,
                 year: song.year,
                 genre: song.genre,
+                track: song.track,
+                discNumber: song.discNumber,
                 replayGain: song.replayGain,
             },
         };

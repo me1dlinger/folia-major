@@ -171,6 +171,9 @@ export function buildUnifiedLocalSong({
         isPureMusic: useMatchedLyrics ? localSong.matchedIsPureMusic : false,
         isLocal: true,
         localRef: { songId: localSong.id },
+        // 专辑页按「音轨号」排序要用；本地歌的曲号在 LocalSong 上。
+        trackNumber: localSong.trackNumber,
+        discNumber: localSong.discNumber,
         sourceRef: { kind: 'local', mediaId: localSong.id },
         playbackSourceRevision: buildLocalSourceRevision(localSong),
     };

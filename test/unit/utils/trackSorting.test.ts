@@ -61,6 +61,27 @@ describe.each([
         const byAdded = sortTracks(songs, 'addedAt', 'desc').map(s => s.id);
         expect(byName).not.toEqual(byAdded);
     });
+
+    it('orders by track number, disc first (the album order)', () => {
+        const tracks = [
+            make(1, { ...metaFor(1), discNumber: 2, track: 1 }),
+            make(2, { ...metaFor(2), discNumber: 1, track: 2 }),
+            make(3, { ...metaFor(3), discNumber: 1, track: 1 }),
+            make(4, { ...metaFor(4), discNumber: 2, track: 2 }),
+        ];
+        // 多碟专辑：先第 1 碟再第 2 碟，碟内按曲序。
+        expect(sortTracks(tracks, 'track', 'asc').map(s => s.id)).toEqual([3, 2, 1, 4]);
+        expect(sortTracks(tracks, 'track', 'desc').map(s => s.id)).toEqual([4, 1, 2, 3]);
+    });
+});
+
+describe('sortTracks on a local song', () => {
+    it('reads the track number off the song itself', () => {
+        const local = (id: number, trackNumber: number): SongResult => ({
+            ...base, id, name: `Song ${id}`, trackNumber,
+        } as unknown as SongResult);
+        expect(sortTracks([local(1, 3), local(2, 1), local(3, 2)], 'track', 'asc').map(s => s.id)).toEqual([2, 3, 1]);
+    });
 });
 
 describe('shuffleTracks', () => {

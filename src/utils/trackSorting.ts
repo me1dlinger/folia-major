@@ -11,6 +11,8 @@ export type TrackSortField =
     | 'name'
     | 'artist'
     | 'album'
+    /** 音轨号（专辑内曲序）；多碟专辑先按碟号，见 compareByField 的 'track'。 */
+    | 'track'
     | 'duration'
     | 'addedAt'
     | 'lastPlayed'
@@ -25,6 +27,7 @@ export const TRACK_SORT_FIELDS: readonly TrackSortField[] = [
     'name',
     'artist',
     'album',
+    'track',
     'duration',
     'addedAt',
     'lastPlayed',
@@ -33,11 +36,12 @@ export const TRACK_SORT_FIELDS: readonly TrackSortField[] = [
     'favorite',
 ];
 
-/** 每个字段的默认方向：名称类升序，时间/计数类降序（新的、多的在前）。 */
+/** 每个字段的默认方向：名称类升序；时间/计数类降序（新的、多的在前）；音轨号升序（1、2、3…）。 */
 export const TRACK_SORT_FIELD_DEFAULT_DIRECTION: Readonly<Record<TrackSortField, TrackSortDirection>> = {
     name: 'asc',
     artist: 'asc',
     album: 'asc',
+    track: 'asc',
     duration: 'asc',
     addedAt: 'desc',
     lastPlayed: 'desc',
@@ -78,6 +82,9 @@ type NavidromeSortMeta = {
     playCount?: number;
     year?: number;
     starred?: string;
+    /** 音轨号 / 碟号（toNavidromeSong 从 Subsonic 的 track / discNumber 带过来）。 */
+    track?: number;
+    discNumber?: number;
 };
 
 const navidromeSortMeta = (song: SongResult): NavidromeSortMeta | null => {
@@ -96,6 +103,21 @@ const readPlayCount = (song: SongResult): number => navidromeSortMeta(song)?.pla
 
 const readFavorite = (song: SongResult): number => (navidromeSortMeta(song)?.starred ? 1 : 0);
 
+/** 音轨号 / 碟号：本地歌在 unifiedSong 上，Navidrome 歌在 navidromeData 里；都没有就是 0。 */
+const readTrackNumber = (song: SongResult): number => song.trackNumber ?? navidromeSortMeta(song)?.track ?? 0;
+const readDiscNumber = (song: SongResult): number => song.discNumber ?? navidromeSortMeta(song)?.discNumber ?? 0;
+
+/**
+ * 列表里展示的音轨号：「3」；多碟专辑（碟号 > 1）写成「2-3」（与本地那套 formatLocalAlbumTrackLabel 同一规则）。
+ * 没有曲号时返回 null——调用方据此决定留空还是不留这一列。
+ */
+export const formatSongTrackNumber = (song: SongResult): string | null => {
+    const track = readTrackNumber(song);
+    if (track <= 0) return null;
+    const disc = readDiscNumber(song);
+    return disc > 1 ? `${disc}-${track}` : String(track);
+};
+
 const readArtist = (song: SongResult): string => getSongArtistLabel(song) || '';
 const readAlbum = (song: SongResult): string => song.album?.name || '';
 
@@ -104,6 +126,8 @@ const compareByField = (left: SongResult, right: SongResult, field: TrackSortFie
         case 'name': return compareText(left.name || '', right.name || '');
         case 'artist': return compareText(readArtist(left), readArtist(right)) || compareText(left.name || '', right.name || '');
         case 'album': return compareText(readAlbum(left), readAlbum(right)) || compareText(left.name || '', right.name || '');
+        // 音轨号：多碟专辑先按碟号再按曲序（与本地专辑的排序同一条规则），碟号缺失的当第 0 碟。
+        case 'track': return (readDiscNumber(left) - readDiscNumber(right)) || (readTrackNumber(left) - readTrackNumber(right));
         case 'duration': return (left.durationMs || 0) - (right.durationMs || 0);
         case 'addedAt': return readAddedAt(left) - readAddedAt(right);
         case 'lastPlayed': return readLastPlayed(left) - readLastPlayed(right);

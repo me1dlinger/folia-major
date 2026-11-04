@@ -6319,6 +6319,7 @@ export default {
     "fieldYear": "Year",
     "fieldPlayCount": "Play Count",
     "fieldFavorite": "Favorite",
-    "shufflePlayAll": "Shuffle play all"
+    "shufflePlayAll": "Shuffle play all",
+    "fieldTrack": "Track No.",
   }
 } as const;
