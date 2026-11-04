@@ -113,9 +113,13 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     const localSort = useMemo(() => (
         supportsLocalTrackSorting ? { songsById: localSongsById, field: sortField, direction: sortDirection } : null
     ), [localSongsById, sortDirection, sortField, supportsLocalTrackSorting]);
-    const view = useCollectionView({ tracks: orderedTracks, committedQuery: filter.committedQuery, localSort });
-    const actions = useCollectionActions({ resource, snapshot, view, port: playback, collectionType: collection.type });
+const view = useCollectionView({ tracks: orderedTracks, committedQuery: filter.committedQuery, localSort });
     const mutationSnapshot = useCollectionMutationSnapshot(mutations);
+    // 收进速记簿时记下的出处：改过名就用新名字（与缝里的标题一致）。
+    const actions = useCollectionActions({
+        resource, snapshot, view, port: playback, collectionType: collection.type,
+        collectionName: mutationSnapshot.renamedTo ?? collection.name,
+    });
 
     // 命令面板：与网格、TUI 同一个构建函数，按 entry 的声明过滤；bravais 没有网格的三个局部动作（见 entry）。
     const surfaceParams = buildCoreSurfaceParams({
@@ -128,6 +132,7 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         sortDirection,
         playFiltered: actions.playScope,
         enqueueFiltered: actions.enqueueScope,
+        collectFiltered: actions.capabilities.collect ? actions.collectScope : undefined,
         setSortField,
         setSortDirection,
         reloadOnlineCollection: actions.reload,
@@ -159,9 +164,10 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
     const albumCoverUrl = collection.type === 'album' ? snapshot?.detail?.coverUrl || wallCoverUrl || undefined : undefined;
     const isAlbum = collection.type === 'album';
     const allItems = useMemo(() => {
-        const projected = projectCollectionTracks(view.displayTracks, view.entryKeyAt, describeBravaisTrack, unknownArtist);
+        const listenCountLabel = (count: number) => t('listeningRank.listenCount', { count });
+        const projected = projectCollectionTracks(view.displayTracks, view.entryKeyAt, describeBravaisTrack, unknownArtist, listenCountLabel);
         return isAlbum ? assignAlbumCoverArt(projected, albumCoverUrl) : projected;
-    }, [albumCoverUrl, isAlbum, unknownArtist, view.displayTracks, view.entryKeyAt]);
+    }, [albumCoverUrl, isAlbum, t, unknownArtist, view.displayTracks, view.entryKeyAt]);
     // 过滤时只放匹配项（序号徽标保留它在整张列表里的位置）。
     const items = useMemo<readonly BravaisItem[]>(() => {
         if (!view.matchIndexes) return allItems;
@@ -272,6 +278,19 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
                 const track = trackOf(key);
                 if (track && declared('enqueue')) latest.current.actions.enqueueTrack(track);
             },
+            canCollectItem: (key: string) => Boolean(trackOf(key)) && declared('collect') && latest.current.actions.capabilities.collect,
+            onCollectItem: (key: string) => {
+                const track = trackOf(key);
+                if (track && declared('collect')) latest.current.actions.collectTrack(track);
+            },
+            canSaveItemToPlaylist: (key: string) => {
+                const track = trackOf(key);
+                return Boolean(track) && declared('save-to-playlist') && latest.current.actions.canSaveTrackToPlaylist(track!);
+            },
+            onSaveItemToPlaylist: (key: string) => {
+                const track = trackOf(key);
+                if (track && declared('save-to-playlist')) latest.current.actions.saveTrackToPlaylist(track);
+            },
             canOpenAlbum: (key: string) => Boolean(albumLink(key)),
             onOpenAlbum: (key: string) => {
                 const track = trackOf(key);
@@ -373,6 +392,10 @@ const BravaisCollection: React.FC<LibraryCollectionSurfaceProps> = ({
         queuedKeys,
         onPlayItem: callbacks.onPlayItem,
         onEnqueueItem: callbacks.onEnqueueItem,
+        canCollectItem: callbacks.canCollectItem,
+        onCollectItem: callbacks.onCollectItem,
+        canSaveItemToPlaylist: callbacks.canSaveItemToPlaylist,
+        onSaveItemToPlaylist: callbacks.onSaveItemToPlaylist,
         canOpenAlbum: callbacks.canOpenAlbum,
         onOpenAlbum: callbacks.onOpenAlbum,
         canOpenArtist: callbacks.canOpenArtist,
