@@ -1,4 +1,4 @@
-import type { PersonalFmSelection } from '../../../types/personalFm';
+import type { PersonalFmLaunch } from '../../../types/personalFm';
 import type { HomeViewTab, LocalLibraryGroup, LocalSong, SongResult } from '../../../types';
 import type { MediaId, ProviderAccountSummary, ProviderCollection, ProviderUser } from '../../../types/onlineMusic';
 import type { NavidromeConfig, SubsonicAlbum, SubsonicArtist, SubsonicPlaylist, SubsonicSong } from '../../../types/navidrome';
@@ -204,7 +204,7 @@ export interface LibraryHomePort {
     refreshLocalSongs(): Promise<void> | void;
     /** 订阅扫描进度；返回退订函数。 */
     subscribeScanProgress(listener: (progress: LibraryHomeScanProgress | null) => void): () => void;
-    getPersonalFm(selection?: PersonalFmSelection, providerId?: string): Promise<SongResult[]>;
+    getPersonalFm(selection?: PersonalFmLaunch, providerId?: string): Promise<SongResult[]>;
     playPersonalFm(song: SongResult, queue: SongResult[]): void;
     /** 从首页的歌曲卡直接播放这首歌（同一分区的歌曲列表按顺序进队列）。 */
     playNavidromeSongs(songs: SubsonicSong[], index: number): void;

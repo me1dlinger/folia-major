@@ -506,9 +506,9 @@ folium.registries.commands.register({
 ```
 
 标了 `globalShortcut: true` 的命令会出现在桌面版「设置 → 快捷操作 → 全局快捷键」每个槽位的命令下拉框里，排在宿主的播放命令后面，
-名字前面带模组名。键由用户选：修饰键固定为 Ctrl+Alt+Shift（macOS 为 Control+Option+Shift）加一个字母或数字，5 个槽位，
-重复键、GNOME 占用的 R、被别的程序占用的组合都按宿主的规则在设置里显示。模组看不到也选不了键，所以不需要权限，
-也不在确认窗口里申报：用户绑键这一步就是同意。
+名字前面带模组名。键由用户自己按出来：修饰键（Ctrl、Alt、Shift、Win/Command）自选，再加一个字母、数字、功能键、
+空格、方向键，或者退格、删除这类单键，共 5 个槽位；只有一个修饰键、只按 Shift、会打出字符或选中文字的组合、Win/Command 少于三个修饰键的组合和系统自己留着的组合（Alt+F4、Ctrl+Alt+F1 等）当场拒绝，重复组合、被别的程序占用的组合都按宿主的规则在设置里显示。
+模组看不到也选不了键，所以不需要权限，也不在确认窗口里申报：用户绑键这一步就是同意。
 
 - 只对没有 `params` 的命令有效（按一下键填不了表单）；带参数的命令宿主忽略这个标记，在控制台提醒一次。
 - 按下时执行 `run`，`values` 是空对象；结果不显示，需要反馈时自己用 `folium.ui.toast`。`run` 抛错或 reject 记进模组面板里这个模组的故障记录，不弹窗。
@@ -1058,7 +1058,7 @@ export default function activate(folium) {
 | `gains` | 每段的增益（dB），按 `bands` 的顺序，在 `minGain`–`maxGain` 之间。`enabled` 为 `false` 时照样给，只是听不到 |
 | `bands` | 每段的 `{ frequency, shape }`，从低到高。1.7 是 10 段（31 Hz 到 16 kHz）；首段 `lowshelf`、末段 `highshelf`、其余 `peaking`，不认识的 `shape` 当成 `peaking`。每次读都是同一个冻结数组 |
 | `minGain` / `maxGain` | 一段增益的范围，1.7 是 -12 / 12 dB |
-| `hostPlaysAudio` | 声音是否经过宿主自己的音频（均衡器就在那里）。外部 Stage 播放时（别的播放器的正在播放、只有歌词没有音频的 Stage 源）为 `false`，均衡器没有东西可作用；设置等宿主自己放歌时照样生效 |
+| `hostPlaysAudio` | 声音是否经过宿主自己的音频（均衡器就在那里）。外部 Stage 播放时（别的播放器的正在播放、只有歌词没有音频的 Stage 源），以及平台用自己的播放器发声时（Apple Music 的页面、Spotify 的 Soloist 程序）为 `false`，均衡器没有东西可作用；设置等宿主自己放歌时照样生效 |
 | `writable` | 音频效果器开着时为 `false`：这时会改变东西的写入被拒 `panel-open`，窗口关上时发一次 `equalizer.changed`。权限和限频不算在里面 |
 
 不交出来的：用户不在播放的那个自定义栏位的内容（用户数据；正在播放的那个，它的曲线就是 `gains`）；效果链的 9 项参数（预设的效果链只能随 `setMode` 整体切换）；
@@ -1625,7 +1625,7 @@ const { body, accountKey } = await platform.request('netease', 'user_record', { 
 - 登录状态：`folium.account.getState(providerId?)` 与通知事件 `account.changed`，只给状态、昵称、头像和不透明的 `accountKey`。稳定，不需要权限。见 [folium.account](#foliumaccount17)。
 - 实验接口 `platform.raw`：经 Omni 以用户的账号调用平台后端的原始接口，新权限 `platform.netease.read` / `platform.netease.write`。
   清单校验多两条：声明 `platform.*` 权限必须同时选用 `platform.raw`，声明 `write` 必须同时声明 `read`。见 [platform.raw](#platformraw实验17)。
-- 命令可以放进系统级全局快捷键：`FoliumCommandDef.globalShortcut`，只对没有参数的命令有效，键由用户在设置里选，原生 Wayland 下暂不提供。
+- 命令可以放进系统级全局快捷键：`FoliumCommandDef.globalShortcut`，只对没有参数的命令有效，键由用户在设置里按下组合键选定（一般两个以上修饰键，规则由宿主管），原生 Wayland 下暂不提供。
   稳定，不需要权限。见[系统级全局快捷键](#系统级全局快捷键globalshortcut17)。
 - 经 Omni 只读在线音源：`folium.omni`（`listProviders`、`searchSongs`、`resolveSongs`、`describeSong`、`getLyrics`、`getAlbum`、`getArtists`、
   `resolveCollection`、`getTracks`、`getArtistAlbums`），以用户在 Folia 登录的平台账号发请求，按模组限额。稳定，不需要权限。见 [folium.omni](#foliumomni17)。
