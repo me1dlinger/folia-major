@@ -1,4 +1,5 @@
 import type { SongResult } from '../types';
+import type { SubsonicSong } from '../types/navidrome';
 import { isNavidromeSong } from '../types/navidrome';
 import { getSongArtistLabel } from '../services/onlineMusic/songMetadata';
 
@@ -146,6 +147,39 @@ export const sortTracks = <T extends SongResult>(
 ): T[] => {
     const sorted = [...songs].sort((left, right) => {
         const result = compareByField(left, right, field);
+        return direction === 'desc' ? -result : result;
+    });
+    return sorted;
+};
+
+/**
+ * 同一套字段语义，但对象是**原始 SubsonicSong**（首页「曲目」那条卡条在摊平/转换之前就要排好序，
+ * 见 useLibraryHomeNavidrome）。字段含义与 compareByField 一致，改一边记得改另一边。
+ */
+const compareSubsonicByField = (left: SubsonicSong, right: SubsonicSong, field: TrackSortField): number => {
+    switch (field) {
+        case 'name': return compareText(left.title || '', right.title || '');
+        case 'artist': return compareText(left.artist || '', right.artist || '') || compareText(left.title || '', right.title || '');
+        case 'album': return compareText(left.album || '', right.album || '') || compareText(left.title || '', right.title || '');
+        case 'track': return ((left.discNumber ?? 0) - (right.discNumber ?? 0)) || ((left.track ?? 0) - (right.track ?? 0));
+        case 'duration': return (left.duration || 0) - (right.duration || 0);
+        case 'addedAt': return toTimestamp(left.created) - toTimestamp(right.created);
+        case 'lastPlayed': return toTimestamp(left.played) - toTimestamp(right.played);
+        case 'year': return (left.year ?? 0) - (right.year ?? 0);
+        case 'playCount': return (left.playCount ?? 0) - (right.playCount ?? 0);
+        case 'favorite': return (left.starred ? 1 : 0) - (right.starred ? 1 : 0);
+        default: return 0;
+    }
+};
+
+/** 按字段与方向排序一份原始 SubsonicSong 列表（字段语义与 sortTracks 相同）。 */
+export const sortSubsonicSongs = <T extends SubsonicSong>(
+    songs: readonly T[],
+    field: TrackSortField,
+    direction: TrackSortDirection,
+): T[] => {
+    const sorted = [...songs].sort((left, right) => {
+        const result = compareSubsonicByField(left, right, field);
         return direction === 'desc' ? -result : result;
     });
     return sorted;

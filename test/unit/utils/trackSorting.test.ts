@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { SongResult } from '../../../src/types';
-import { sortTracks, shuffleTracks } from '../../../src/utils/trackSorting';
+import type { SubsonicSong } from '../../../src/types/navidrome';
+import { sortSubsonicSongs, sortTracks, shuffleTracks } from '../../../src/utils/trackSorting';
 
 // test/unit/utils/trackSorting.test.ts
 // 曲目排序的比较器：锁住两种 Navidrome 歌曲形状下元数据字段都真的读到。
@@ -81,6 +82,21 @@ describe('sortTracks on a local song', () => {
             ...base, id, name: `Song ${id}`, trackNumber,
         } as unknown as SongResult);
         expect(sortTracks([local(1, 3), local(2, 1), local(3, 2)], 'track', 'asc').map(s => s.id)).toEqual([2, 3, 1]);
+    });
+});
+
+describe('sortSubsonicSongs', () => {
+    const raw = (id: string, patch: Record<string, unknown> = {}): SubsonicSong => ({
+        id, title: id, artist: 'A', album: 'Alb', duration: 10, created: '2020-01-01T00:00:00Z', ...patch,
+    }) as unknown as SubsonicSong;
+
+    it('orders by the same field meanings as the converted songs', () => {
+        const older = raw('older', { created: '2020-01-01T00:00:00Z' });
+        const newer = raw('newer', { created: '2024-01-01T00:00:00Z' });
+        expect(sortSubsonicSongs([older, newer], 'addedAt', 'desc').map(song => song.id)).toEqual(['newer', 'older']);
+        const disc2 = raw('d2', { discNumber: 2, track: 1 });
+        const disc1 = raw('d1', { discNumber: 1, track: 9 });
+        expect(sortSubsonicSongs([disc2, disc1], 'track', 'asc').map(song => song.id)).toEqual(['d1', 'd2']);
     });
 });
 

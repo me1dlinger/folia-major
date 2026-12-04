@@ -179,12 +179,14 @@ export const buildNavidromeTrackListCard = (
 export const buildNavidromeSectionCards = (
     section: NavidromeHomeSection,
     data: LibraryNavidromeHomeData,
-    deps: { t: TFunction; coverArtUrl: NavidromeCoverArtUrl },
+    deps: { t: TFunction; coverArtUrl: NavidromeCoverArtUrl; songsWall?: SubsonicSong[] },
     asTracks = false,
 ): LibraryHomeCard[] => {
     // 「曲目」（全部歌曲）与另外三个分区统一：墙上是一条横向的歌曲卡条（点卡即播这首），
     // 要进全屏的全部歌曲列表就点页签行最左那张「全部」。
-    if (section === 'songs') return buildNavidromeSongCards(data.allSongsPreview, deps.coverArtUrl);
+    // 卡的顺序 = 这个列表在全屏视图里选的排序（调用方排好、截断后经 songsWall 传进来）；
+    // 还没拿到全量时退回概览里那一页预览。
+    if (section === 'songs') return buildNavidromeSongCards(deps.songsWall ?? data.allSongsPreview, deps.coverArtUrl);
     // 「按单曲列表显示」：这三个分区墙上放的是歌，不再另放「全部」卡（页签行最左那张「全部」就是入口）。
     if (asTracks && isNavidromeSongListType(section)) {
         return buildNavidromeSongCards(data.songLists[section], deps.coverArtUrl);

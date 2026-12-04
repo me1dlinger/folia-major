@@ -114,6 +114,13 @@ describe('navidrome home model', () => {
         expect(cards[1].raw).toEqual({ kind: 'navidrome-song', index: 1 });
     });
 
+    it('lets the caller hand over the tracks wall already sorted and cut', () => {
+        const data = { ...EMPTY_NAVIDROME_HOME_DATA, allSongsPreview: [songWithCover('p1')] };
+        const wall = [songWithCover('w2'), songWithCover('w1')];
+        const cards = buildNavidromeSectionCards('songs', data, { t, coverArtUrl, songsWall: wall });
+        expect(cards.map(card => card.id)).toEqual(['w2', 'w1']);
+    });
+
     it('puts the songs of the list on the wall, each card carrying its own index', () => {
         const songs = [songWithCover('s1'), songWithCover('s2')];
         const data = {

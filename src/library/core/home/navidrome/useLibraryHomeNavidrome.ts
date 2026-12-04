@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { NavidromeConfig, SubsonicSong } from '../../../../types/navidrome';
 import type { NavidromeSongListType } from '../../collection/navidromeSongLists';
@@ -6,6 +6,7 @@ import type { LibraryHomeCard, LibraryHomeListAction, LibraryNavidromeHomeResour
 import {
     buildNavidromeSectionCards,
     isNavidromeTrackListSection,
+    NAVIDROME_ALL_SONGS_ID,
     NAVIDROME_HOME_SECTIONS,
     navidromeSectionEmptyKey,
     navidromeSectionLabelKey,
@@ -15,6 +16,9 @@ import {
 import { useNavidromeHomeSectionStore } from './useNavidromeHomeSectionStore';
 import { useNavidromeUiSettingsStore } from '../../../../stores/useNavidromeUiSettingsStore';
 import { navidromeApi } from '../../../../services/navidromeService';
+import { useTrackListSort } from '../../trackSort/useTrackListSortStore';
+import { trackSortScopeOf } from '../../trackSort/trackSortScope';
+import { sortSubsonicSongs } from '../../../../utils/trackSorting';
 
 // src/library/core/home/navidrome/useLibraryHomeNavidrome.ts
 // Navidrome 页签的模型：概览资源（首页宿主持有的 core/home/navidrome/navidromeHomeLibrary.service，进页签时 ensure——离开页签
@@ -78,16 +82,40 @@ export const useLibraryHomeNavidrome = (resource: LibraryNavidromeHomeResource):
         if (!visibleSections.some(entry => entry.key === section)) setSection(visibleSections[0].key);
     }, [section, setSection, visibleSections]);
 
+    // 「曲目」那条卡条：与全屏的全部歌曲列表用**同一份排序**（排序选择按这个列表的 scope 存），
+    // 也尽量用同一份数据——停在「曲目」上时读一次全库（和点「全部」进列表同一个请求量），读到之前先用概览里那页。
+    const songsScope = useMemo(() => trackSortScopeOf({ source: 'navidrome', type: 'songs', id: NAVIDROME_ALL_SONGS_ID }), []);
+    const songsSort = useTrackListSort(songsScope);
+    const sectionTrackLimit = useNavidromeUiSettingsStore(state => state.sectionTrackLimit);
+    const [allSongs, setAllSongs] = useState<SubsonicSong[] | null>(null);
+    useEffect(() => {
+        if (section !== 'songs' || allSongs || !config) return undefined;
+        let cancelled = false;
+        void navidromeApi.getAllSongs(config).then((songs) => {
+            if (!cancelled) setAllSongs(songs);
+        }).catch((error) => {
+            console.warn('[LibraryHome] Failed to load every song for the tracks wall:', error);
+        });
+        return () => { cancelled = true; };
+    }, [allSongs, config, section]);
+    // 换服务器/账号后那份全量不适用了。
+    useEffect(() => { setAllSongs(null); }, [config?.serverUrl, config?.username]);
+    const songsWall = useMemo(() => {
+        const pool = allSongs ?? data.allSongsPreview;
+        const limit = Number.isFinite(sectionTrackLimit) && sectionTrackLimit >= 1 ? Math.floor(sectionTrackLimit) : pool.length;
+        return sortSubsonicSongs(pool, songsSort.field, songsSort.direction).slice(0, limit);
+    }, [allSongs, data.allSongsPreview, sectionTrackLimit, songsSort.direction, songsSort.field]);
+
     // 五个 section 的卡片一起组装、只随数据变（与原先各自 memo 一样）：切 section 不重挑虚拟歌单的随机封面。
     const cardsBySection = useMemo(() => {
         const cards = { songs: [], albums: [], 'recently-added': [], 'recently-played': [], 'most-played': [], playlists: [], artists: [] } as Record<NavidromeHomeSection, LibraryHomeCard[]>;
         if (!config) return cards;
         const coverArtUrl = (coverArtId: string, size?: number) => navidromeApi.getCoverArtUrl(config, coverArtId, size);
         for (const entry of NAVIDROME_HOME_SECTIONS) {
-            cards[entry.key] = buildNavidromeSectionCards(entry.key, data, { t, coverArtUrl }, sectionsAsTracks);
+            cards[entry.key] = buildNavidromeSectionCards(entry.key, data, { t, coverArtUrl, songsWall }, sectionsAsTracks);
         }
         return cards;
-    }, [config, data, sectionsAsTracks, t]);
+    }, [config, data, sectionsAsTracks, songsWall, t]);
     const items = cardsBySection[section];
 
     const sections = useMemo(() => visibleSections.map(entry => ({
@@ -107,7 +135,7 @@ export const useLibraryHomeNavidrome = (resource: LibraryNavidromeHomeResource):
         items,
         cardsBySection,
         songLists: data.songLists,
-        songsOf: (key: NavidromeHomeSection) => (key === 'songs' ? data.allSongsPreview : data.songLists[key as NavidromeSongListType]),
+        songsOf: (key: NavidromeHomeSection) => (key === 'songs' ? songsWall : data.songLists[key as NavidromeSongListType]),
         isLoading,
         emptyMessage: t(navidromeSectionEmptyKey(section)),
         actions: resolveNavidromeHomeActions(isLoading),
