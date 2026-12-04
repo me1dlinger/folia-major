@@ -129,7 +129,14 @@ export default defineVisualizerTuning<MonetTuning>({
         // A patch that sets only an on/off switch moves its three-way visibility with it (resolveMonetChromeVisibility).
         // The switch is set from the result, so the held one cannot override a visibility the patch chose.
         merge: (held, patch) => {
-            const descriptionVisibility = resolveMonetChromeVisibility(patch.descriptionVisibility, patch.showDescription, held.descriptionVisibility);
+            // 我们的四值 descriptionMode（设置面板 / 快捷开关写的）与上游的三态 descriptionVisibility 说的是同一件事：
+            // patch 写的是四值时先把可见性对齐到它，否则持有那三态会把这次改动压回去（"只圆点"仍由 mode 保留）。
+            const modeFromPatch = typeof patch.descriptionMode === 'string'
+                && !('descriptionVisibility' in patch)
+                && !('showDescription' in patch);
+            const descriptionVisibility = modeFromPatch
+                ? (patch.descriptionMode === 'off' ? 'hidden' : patch.descriptionMode === 'auto' ? 'auto' : 'always')
+                : resolveMonetChromeVisibility(patch.descriptionVisibility, patch.showDescription, held.descriptionVisibility);
             const portraitHangerVisibility = resolveMonetChromeVisibility(patch.portraitHangerVisibility, patch.showPortraitDragHanger, held.portraitHangerVisibility);
             return resolveStoredMonetTuning({
                 ...held,
