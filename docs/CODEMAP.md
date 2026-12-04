@@ -23,8 +23,8 @@
 | utils | 128+ |
 | hooks | 64+ |
 | stores | 32+ |
-| i18n | 16+ |
 | types | 16+ |
+| i18n | 8+ |
 | workers | 4+ |
 
 ## 枢纽模块
