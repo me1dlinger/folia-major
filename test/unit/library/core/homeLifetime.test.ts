@@ -25,6 +25,7 @@ const navidromeDeps = (): NavidromeHomeLibraryDeps => ({
     getConfig: () => ({ serverUrl: 'http://navi', username: 'u', passwordHash: 'h' }),
     getAlbumList2: vi.fn(async () => []),
     getAlbum: vi.fn(async () => null),
+    getAllSongs: vi.fn(async () => []),
     getPlaylists: vi.fn(async () => []),
     getArtists: vi.fn(async () => []),
     getRandomSongs: vi.fn(async () => []),

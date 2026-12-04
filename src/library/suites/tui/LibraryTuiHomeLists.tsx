@@ -363,9 +363,9 @@ export const LibraryTuiNavidromeList: React.FC<LibraryTuiListCommonProps & {
                 isLoading={isLoading}
                 emptyMessage={navidrome.emptyMessage}
                 onOpen={card => {
-                    // 「按单曲列表显示」时列表里是歌曲：点它播放这首（同一分区按顺序进队列），不打开集合。
-                    if (isNavidromeSongCardRef(card.raw) && isNavidromeSongListType(section)) {
-                        homeActions.playNavidromeSongs(navidrome.songLists[section], card.raw.index);
+                    // 「曲目」与「按单曲列表显示」的三个分区：列表里是歌曲，点它播放这首（同一分区按顺序进队列），不打开集合。
+                    if (isNavidromeSongCardRef(card.raw) && (section === 'songs' || isNavidromeSongListType(section))) {
+                        homeActions.playNavidromeSongs(navidrome.songsOf(section), card.raw.index);
                         return;
                     }
                     homeActions.openNavidromeCard(card, resolveNavidromeCollectionType(section, card.id, sectionsAsTracks), onOpenGridView);

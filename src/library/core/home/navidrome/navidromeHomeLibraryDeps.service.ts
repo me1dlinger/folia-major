@@ -9,6 +9,7 @@ export const navidromeHomeLibraryDeps: NavidromeHomeLibraryDeps = {
     getConfig: () => getNavidromeConfig(),
     getAlbumList2: (config, type, size, offset) => navidromeApi.getAlbumList2(config, type, size, offset),
     getAlbum: (config, id) => navidromeApi.getAlbum(config, id),
+    getAllSongs: (config, pageSize, maxPages) => navidromeApi.getAllSongs(config, pageSize, maxPages),
     getPlaylists: config => navidromeApi.getPlaylists(config),
     getArtists: config => navidromeApi.getArtists(config),
     // A read the server answered nothing to (null) is an empty list here: the home overview shows what it has.

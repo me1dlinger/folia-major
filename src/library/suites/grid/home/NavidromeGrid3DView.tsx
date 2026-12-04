@@ -7,7 +7,7 @@ import type { GridViewCollectionDescriptor } from '../../../../components/app/ho
 import { useDebouncedFocusSync } from '../../../../hooks/useDebouncedFocusSync';
 import type { LibraryHomeActionsController, LibraryHomeCard, LibraryHomeListState, LibraryNavidromeHomeResource } from '../../../core/home/homeModel.contract';
 import type { LibraryDeclaredActions } from '../../../core/suite/suite.contract';
-import { buildNavidromeTrackListCard, isNavidromeHomeSection, isNavidromeSongCardRef, isNavidromeTrackListSection, resolveNavidromeCollectionType, type NavidromeHomeSection } from '../../../core/home/navidrome/navidromeHomeModel';
+import { buildNavidromeTrackListCard, isNavidromeHomeSection, isNavidromeSongCardRef, resolveNavidromeCollectionType, type NavidromeHomeSection } from '../../../core/home/navidrome/navidromeHomeModel';
 import { useLibraryHomeNavidrome } from '../../../core/home/navidrome/useLibraryHomeNavidrome';
 import { isNavidromeSongListType } from '../../../core/collection/navidromeSongLists';
 import { useLibraryHomeListRegistration } from '../../../core/home/useLibraryHomeSurfaceRegistration';
@@ -85,7 +85,7 @@ export const NavidromeGrid3DView: React.FC<NavidromeGrid3DViewProps> = ({
     // 「最近加入 / 最近播放 / 最多播放」在设置里可以改成单曲列表入口（见 useNavidromeUiSettingsStore）。
     const sectionsAsTracks = useNavidromeUiSettingsStore(state => state.sectionsAsTracks);
 
-    // 曲目列表入口点一下直接进曲目列表；其余 section 只切换卡片墙。
+    // 每个分区是一面卡片墙；页签行最左那张「全部」才是这一栏的全屏列表入口。
     const openTrackListSection = (key: NavidromeHomeSection) => {
         const card = buildNavidromeTrackListCard(key, { t });
         homeActions.openNavidromeCard(
@@ -94,10 +94,11 @@ export const NavidromeGrid3DView: React.FC<NavidromeGrid3DViewProps> = ({
             collection => onOpenGridView?.(collection),
         );
     };
-    // 「按单曲列表显示」的三个分区：墙上放的是歌，最左那张「全部」进的是这个分区自己的曲目列表
-    // （与「曲目」进全部歌曲同一个集合页：右下角能点开列表，列表里有播放 / 播放全部（长按随机））。
+    // 「全部」：进这个分区自己的全屏曲目列表（右下角能点开列表，列表里有播放 / 播放全部（长按随机））。
+    // 「曲目」永远是；「最近加入 / 最近播放 / 最多播放」在设置里按单曲列表显示时才是。
     const openSongSectionList = () => {
-        if (!sectionsAsTracks || !isNavidromeSongListType(section)) return false;
+        const isSongSection = section === 'songs' || (sectionsAsTracks && isNavidromeSongListType(section));
+        if (!isSongSection) return false;
         openTrackListSection(section);
         return true;
     };
@@ -107,14 +108,8 @@ export const NavidromeGrid3DView: React.FC<NavidromeGrid3DViewProps> = ({
         label: entry.label,
         icon: SECTION_ICONS[entry.key],
         active: entry.active,
-        onClick: () => {
-            // 「曲目」（全部曲目）没有卡片墙，只作为入口：点一下直接进曲目列表。
-            if (isNavidromeTrackListSection(entry.key)) {
-                openTrackListSection(entry.key);
-                return;
-            }
-            setSection(entry.key);
-        },
+        // 所有分区（含「曲目」）都只切卡片墙；全屏列表统一走页签行最左那张「全部」。
+        onClick: () => setSection(entry.key),
     }));
 
     const actions: DesktopGrid3DAction[] = navidrome.actions.map(action => ({
@@ -179,8 +174,9 @@ export const NavidromeGrid3DView: React.FC<NavidromeGrid3DViewProps> = ({
             onSelect={(item) => {
                 const card = item as LibraryHomeCard;
                 // 「按单曲列表显示」时墙上放的是歌曲卡：点它播放这首（同一分区按顺序进队列），不打开集合。
-                if (isNavidromeSongCardRef(card.raw) && isNavidromeSongListType(section)) {
-                    homeActions.playNavidromeSongs(navidrome.songLists[section], card.raw.index);
+                const isSongWall = section === 'songs' || isNavidromeSongListType(section);
+                if (isNavidromeSongCardRef(card.raw) && isSongWall) {
+                    homeActions.playNavidromeSongs(navidrome.songsOf(section), card.raw.index);
                     return;
                 }
                 homeActions.openNavidromeCard(

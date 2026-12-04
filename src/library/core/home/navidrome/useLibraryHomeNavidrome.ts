@@ -36,6 +36,11 @@ export type LibraryHomeNavidrome = {
     cardsBySection: Readonly<Record<NavidromeHomeSection, LibraryHomeCard[]>>;
     /** 「按单曲列表显示」的三个分区各自的歌曲：墙上的歌曲卡点一下就是播放这里的第 index 首。 */
     songLists: LibraryHomeNavidromeSongLists;
+    /**
+     * 某个分区墙上歌曲卡对应的歌曲：三个单曲分区来自 `songLists`，「曲目」来自概览里那一页预览
+     * （`allSongsPreview`）。卡片 raw 里的 index 就是它的下标。
+     */
+    songsOf: (section: NavidromeHomeSection) => SubsonicSong[];
     isLoading: boolean;
     emptyMessage: string;
     actions: LibraryHomeListAction[];
@@ -67,14 +72,10 @@ export const useLibraryHomeNavidrome = (resource: LibraryNavidromeHomeResource):
         const hidden = new Set(hiddenSections);
         return NAVIDROME_HOME_SECTIONS.filter(entry => !hidden.has(entry.key));
     }, [hiddenSections]);
-    // 当前停留的 section 被隐藏了，或成了曲目列表入口（没有卡片墙）：落到第一个还留着的卡片 section。
+    // 当前停留的 section 被隐藏了：落到第一个还留着的 section（每个分区现在都有自己的卡片墙，「曲目」也是）。
     useEffect(() => {
         if (visibleSections.length === 0) return;
-        const isRestable = (key: NavidromeHomeSection) => !isNavidromeTrackListSection(key);
-        if (!visibleSections.some(entry => entry.key === section && isRestable(entry.key))) {
-            const fallback = visibleSections.find(entry => isRestable(entry.key));
-            if (fallback) setSection(fallback.key);
-        }
+        if (!visibleSections.some(entry => entry.key === section)) setSection(visibleSections[0].key);
     }, [section, setSection, visibleSections]);
 
     // 五个 section 的卡片一起组装、只随数据变（与原先各自 memo 一样）：切 section 不重挑虚拟歌单的随机封面。
@@ -106,6 +107,7 @@ export const useLibraryHomeNavidrome = (resource: LibraryNavidromeHomeResource):
         items,
         cardsBySection,
         songLists: data.songLists,
+        songsOf: (key: NavidromeHomeSection) => (key === 'songs' ? data.allSongsPreview : data.songLists[key as NavidromeSongListType]),
         isLoading,
         emptyMessage: t(navidromeSectionEmptyKey(section)),
         actions: resolveNavidromeHomeActions(isLoading),

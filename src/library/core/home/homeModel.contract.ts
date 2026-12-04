@@ -291,6 +291,11 @@ export type LibraryNavidromeHomeData = {
      * 关闭时三个都空。首页墙上放的就是这些歌的卡片。
      */
     songLists: Record<NavidromeSongListType, SubsonicSong[]>;
+    /**
+     * 「曲目」（全部歌曲）那条横向卡条的预览：只读 search3 的第一页（最多「单曲列表最多显示」首），
+     * 不读全库——全库要进全屏列表（页签行最左那张「全部」）时才读。
+     */
+    allSongsPreview: SubsonicSong[];
 };
 
 export type LibraryNavidromeHomeSnapshot = {

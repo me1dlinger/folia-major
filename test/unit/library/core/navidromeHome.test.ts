@@ -96,7 +96,7 @@ describe('navidrome home model', () => {
         expect(buildNavidromeSectionCards('recently-added', data, { t, coverArtUrl }).map(card => card.id)).toEqual(['n']);
         expect(buildNavidromeSectionCards('recently-played', data, { t, coverArtUrl }).map(card => card.id)).toEqual(['r']);
         expect(buildNavidromeSectionCards('most-played', data, { t, coverArtUrl }).map(card => card.id)).toEqual(['m']);
-        // 「曲目」是纯入口，没有卡片墙。
+        // 「曲目」也有一条横向歌曲卡条（和另外三栏统一）：概览里没有预览时就是空的。
         expect(buildNavidromeSectionCards('songs', data, { t, coverArtUrl })).toEqual([]);
         expect(buildNavidromeSectionCards('playlists', data, { t, coverArtUrl })).toHaveLength(2);
         expect(buildNavidromeSectionCards('artists', data, { t, coverArtUrl })).toEqual([]);
@@ -105,6 +105,13 @@ describe('navidrome home model', () => {
         expect(buildNavidromeSectionCards('recently-played', data, { t, coverArtUrl }, true)).toEqual([]);
         expect(buildNavidromeSectionCards('most-played', data, { t, coverArtUrl }, true)).toEqual([]);
         expect(buildNavidromeSectionCards('albums', data, { t, coverArtUrl }, true).map(card => card.id)).toEqual(['a']);
+    });
+
+    it('puts the all-songs preview on the tracks wall, each card carrying its index', () => {
+        const data = { ...EMPTY_NAVIDROME_HOME_DATA, allSongsPreview: [songWithCover('p1'), songWithCover('p2')] };
+        const cards = buildNavidromeSectionCards('songs', data, { t, coverArtUrl });
+        expect(cards.map(card => card.id)).toEqual(['p1', 'p2']);
+        expect(cards[1].raw).toEqual({ kind: 'navidrome-song', index: 1 });
     });
 
     it('puts the songs of the list on the wall, each card carrying its own index', () => {
@@ -161,6 +168,7 @@ const createDeps = (patch: Partial<NavidromeHomeLibraryDeps> = {}): NavidromeHom
     }),
     getPlaylists: vi.fn(async () => [{ id: 'pl', name: 'P', songCount: 1, duration: 1 }]),
     getAlbum: vi.fn(async () => null),
+    getAllSongs: vi.fn(async () => []),
     getArtists: vi.fn(async () => [{ id: 'ar', name: 'Ar' }]),
     getRandomSongs: vi.fn(async () => [songWithCover('r')]),
     getStarred2: vi.fn(async () => [songWithCover('f')]),

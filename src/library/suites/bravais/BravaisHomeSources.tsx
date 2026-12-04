@@ -313,9 +313,9 @@ export const BravaisHomeNavidrome: React.FC<BravaisHomeSourceCommonProps & {
     }] : []), [hasConfig, isLoading, refreshLabel]);
     const onOpen = useMemo(() => (card: Parameters<LibraryHomeActionsController['openNavidromeCard']>[0]) => {
         const { navidrome: current, homeActions: actionsController, onOpenGridView: open } = latest.current;
-        // 「按单曲列表显示」时墙上的歌曲卡：点它播放这首（同一分区按顺序进队列），不打开集合。
-        if (isNavidromeSongCardRef(card.raw) && isNavidromeSongListType(current.section)) {
-            actionsController.playNavidromeSongs(current.songLists[current.section], card.raw.index);
+        // 「曲目」与「按单曲列表显示」的三个分区：墙上的歌曲卡点一下播放这首（同一分区按顺序进队列），不打开集合。
+        if (isNavidromeSongCardRef(card.raw) && (current.section === 'songs' || isNavidromeSongListType(current.section))) {
+            actionsController.playNavidromeSongs(current.songsOf(current.section), card.raw.index);
             return;
         }
         actionsController.openNavidromeCard(card, resolveNavidromeCollectionType(current.section, card.id, sectionsAsTracks), open);

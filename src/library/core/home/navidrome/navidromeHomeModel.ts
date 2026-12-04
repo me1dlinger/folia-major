@@ -182,8 +182,9 @@ export const buildNavidromeSectionCards = (
     deps: { t: TFunction; coverArtUrl: NavidromeCoverArtUrl },
     asTracks = false,
 ): LibraryHomeCard[] => {
-    // 「曲目」是纯入口（点它直接进全部曲目），没有卡片墙。
-    if (section === 'songs') return [];
+    // 「曲目」（全部歌曲）与另外三个分区统一：墙上是一条横向的歌曲卡条（点卡即播这首），
+    // 要进全屏的全部歌曲列表就点页签行最左那张「全部」。
+    if (section === 'songs') return buildNavidromeSongCards(data.allSongsPreview, deps.coverArtUrl);
     // 「按单曲列表显示」：这三个分区墙上放的是歌，不再另放「全部」卡（页签行最左那张「全部」就是入口）。
     if (asTracks && isNavidromeSongListType(section)) {
         return buildNavidromeSongCards(data.songLists[section], deps.coverArtUrl);
@@ -243,4 +244,5 @@ export const EMPTY_NAVIDROME_HOME_DATA: LibraryNavidromeHomeData = Object.freeze
     randomSongs: [],
     favoriteSongs: [],
     songLists: EMPTY_NAVIDROME_SONG_LISTS,
+    allSongsPreview: [],
 }) as LibraryNavidromeHomeData;

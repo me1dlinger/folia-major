@@ -24,6 +24,8 @@ export type NavidromeHomeLibraryDeps = {
     getAlbumList2(config: NavidromeConfig, type: 'alphabeticalByName' | 'newest' | 'recent' | 'frequent' | 'random', size: number, offset?: number): Promise<SubsonicAlbum[]>;
     /** 读一张专辑的详情（含歌曲）：把「按单曲列表显示」的三个分区摊平成歌曲用。 */
     getAlbum(config: NavidromeConfig, id: string): Promise<SubsonicAlbum | null>;
+    /** 全部歌曲的一页（search3 空查询）：给「曲目」分区的横向卡条用，不读全库。 */
+    getAllSongs(config: NavidromeConfig, pageSize: number, maxPages: number): Promise<SubsonicSong[]>;
     getPlaylists(config: NavidromeConfig): Promise<SubsonicPlaylist[]>;
     getArtists(config: NavidromeConfig): Promise<SubsonicArtist[]>;
     getRandomSongs(config: NavidromeConfig, size: number): Promise<SubsonicSong[]>;
@@ -136,10 +138,13 @@ export const createNavidromeHomeLibrary = (deps: NavidromeHomeLibraryDeps): Libr
                 }
                 : EMPTY_NAVIDROME_SONG_LISTS;
             if (!isCurrent()) return;
+            // 「曲目」分区的横向卡条：只读一页（上限就是「单曲列表最多显示」），全库留给全屏列表。
+            const allSongsPreview = await deps.getAllSongs(config, readNavidromeSectionTrackLimit(), 1);
+            if (!isCurrent()) return;
             commit({
                 config,
                 isLoading: false,
-                data: { albums, recentlyAddedAlbums, recentlyPlayedAlbums, mostPlayedAlbums, playlists, artists, randomSongs, favoriteSongs, songLists },
+                data: { albums, recentlyAddedAlbums, recentlyPlayedAlbums, mostPlayedAlbums, playlists, artists, randomSongs, favoriteSongs, songLists, allSongsPreview },
             });
         } catch (error) {
             if (!isCurrent()) return;
