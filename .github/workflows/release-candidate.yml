@@ -100,7 +100,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]
+        # 这个 fork 只出 Windows 包：额外的 macOS / Linux 构建只是白等、白烧 Actions 分钟数。
+        # 上游的矩阵是 [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest]。
+        os: [windows-latest]
 
     steps:
       - name: Check out Git repository
