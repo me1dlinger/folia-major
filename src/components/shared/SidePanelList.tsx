@@ -175,7 +175,11 @@ export const TrackListItem = React.memo<{
      * 缺号码的行没有这个前缀，歌名自然往前。不给就完全不显示。
      */
     leadingTrackNumber?: string | null;
-}>(({ track, index, style, onPlay, onAddToQueue, onCollect, isUnavailable, isActive, albumTrackLabel, leadingTrackNumber }) => {
+    /** 这一首来自哪里（混合来源的歌单里才给），跟在歌手后面。 */
+    sourceLabel?: string;
+    /** 播不了的原因（音源已停用之类），跟在最后。 */
+    unavailableLabel?: string;
+}>(({ track, index, style, onPlay, onAddToQueue, onCollect, isUnavailable, isActive, albumTrackLabel, leadingTrackNumber, sourceLabel, unavailableLabel }) => {
     const { t } = useTranslation();
     const coverUrl = getSongCoverUrl(track) || '';
     const artistName = getSongArtistLabel(track).split(',')[0]?.trim() || 'Unknown Artist';
@@ -229,7 +233,9 @@ export const TrackListItem = React.memo<{
                             </span>
                         )}
                     </div>
-                    <div className="text-[10px] opacity-60 truncate leading-tight mt-0.5">{artistName}</div>
+                    <div className="text-[10px] opacity-60 truncate leading-tight mt-0.5">
+                        {[artistName, sourceLabel, isUnavailable ? unavailableLabel : ''].filter(Boolean).join(' · ')}
+                    </div>
                 </div>
                 {/* 行尾那两颗（收藏 / 入队）：浮在行上，不占排布的宽度——面板就那么大，占着的话歌名只剩几个字。 */}
                 {!isUnavailable && (onCollect || onAddToQueue) && (

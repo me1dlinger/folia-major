@@ -118,7 +118,7 @@ const SwitcherPill: React.FC<SwitcherPillProps> = ({ account, onBackToPlayer }) 
             style={{ ...settingsTokens(isDaylight, theme), ...kitMotionTokens(reduced), '--login-edge': 'var(--st-menu)' } as React.CSSProperties}
         >
             <div className="flex items-center rounded-[26px] bg-[var(--st-menu)] p-0.5 text-[color:var(--st-t1)] shadow-lg md:p-1.5">
-{!hideProviderSwitcher && (
+                {!hideProviderSwitcher && (
                     <>
                         <Tooltip text={t('home.switchOnlineProvider')} className="inline-flex">
                             <button
@@ -133,8 +133,8 @@ const SwitcherPill: React.FC<SwitcherPillProps> = ({ account, onBackToPlayer }) 
                                         ? <AccountPicture user={provider.user} size={40} providerId={provider.providerId} />
                                         : <PlatformMark providerId={provider.providerId} label={providerDisplayName(t, provider)} size={40} ranOut={status === 'ran-out'} />}
                                 </span>
-                                <span className={`st-t-move overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width,opacity,padding] ${showLabel ? 'max-w-[180px] pl-2.5 pr-3 opacity-100' : 'max-w-0 opacity-0'}`}>
-                                    {providerDisplayName(t, provider)}
+                                <span className={`st-t-move overflow-hidden whitespace-nowrap text-xs font-semibold transition-[max-width,opacity,padding] ${showLabel || status === 'checking' ? 'max-w-[180px] pl-2.5 pr-3 opacity-100' : 'max-w-0 opacity-0'}`}>
+                                    {status === 'checking' ? t('login.rowChecking') : providerDisplayName(t, provider)}
                                 </span>
                             </button>
                         </Tooltip>

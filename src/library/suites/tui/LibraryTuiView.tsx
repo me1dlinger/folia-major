@@ -22,7 +22,7 @@ import { useTrackListSort } from '../../core/trackSort/useTrackListSortStore';
 import { trackSortScopeOf } from '../../core/trackSort/trackSortScope';
 import { isNavidromeSongListType } from '../../core/collection/navidromeSongLists';
 import { sortTracks } from '../../../utils/trackSorting';
-import { colorWithAlpha } from '../../../components/visualizer/colorMix';
+import { colorWithAlpha } from '../../../utils/colorMix';
 import { PRIMARY_MODIFIER_LABEL } from '../../../utils/platform';
 import LibraryTuiHeader from './LibraryTuiHeader';
 import LibraryTuiRow, { LIBRARY_TUI_COLUMNS, LIBRARY_TUI_ROW_HEIGHT, type LibraryTuiRowProps } from './LibraryTuiRow';

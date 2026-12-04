@@ -48,7 +48,7 @@ import type { BravaisItem, BravaisLayer, BravaisLayerLocate, BravaisSeamModel } 
 import type { BravaisSeamAlbumArtist, BravaisSeamArtistSongs, BravaisSeamInfoRow } from './bravaisSeamModels';
 import { ARTIST_SONGS_COLLECTION_TYPE } from '../../core/artist/artistModel';
 import { collectQueuedKeys, findNowPlayingKey, projectCollectionTracks } from './bravaisProjection';
-import { describeBravaisTrack } from './describeBravaisTrack';
+import { describeBravaisSourcedTrack, describeBravaisTrack } from './describeBravaisTrack';
 import type { BravaisPlaylistScope } from './bravaisFormModel';
 import { useBravaisCollectionFilter } from './useBravaisCollectionFilter';
 import { useBravaisCollectionForms } from './useBravaisCollectionForms';
@@ -137,6 +137,7 @@ const view = useCollectionView({ tracks: orderedTracks, committedQuery: filter.c
         sortField,
         sortDirection,
         playFiltered: actions.playScope,
+        shufflePlayFiltered: declaredActions.actions.includes('shuffle-scope') ? actions.shuffleScope : undefined,
         enqueueFiltered: actions.enqueueScope,
         collectFiltered: actions.capabilities.collect ? actions.collectScope : undefined,
         setSortField,
@@ -169,11 +170,15 @@ const view = useCollectionView({ tracks: orderedTracks, committedQuery: filter.c
         : collection.coverUrl;
     const albumCoverUrl = collection.type === 'album' ? snapshot?.detail?.coverUrl || wallCoverUrl || undefined : undefined;
     const isAlbum = collection.type === 'album';
+    const isFoliaPlaylist = collection.source === 'local' && collection.type === 'playlist' && Boolean(collection.playlistId);
     const allItems = useMemo(() => {
         const listenCountLabel = (count: number) => t('listeningRank.listenCount', { count });
-        const projected = projectCollectionTracks(view.displayTracks, view.entryKeyAt, describeBravaisTrack, unknownArtist, listenCountLabel);
+        // Folia 聚合歌单混着各个来源：每首的副标题带上来源。
+        const describe = isFoliaPlaylist ? (track: SongResult) => describeBravaisSourcedTrack(track, t) : describeBravaisTrack;
+        const projected = projectCollectionTracks(view.displayTracks, view.entryKeyAt, describe, unknownArtist, listenCountLabel);
         return isAlbum ? assignAlbumCoverArt(projected, albumCoverUrl) : projected;
-    }, [albumCoverUrl, isAlbum, t, unknownArtist, view.displayTracks, view.entryKeyAt]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- view.playableTracks 跟着音源登记表换新：来源停用、启用后副标题与灰显重算
+    }, [albumCoverUrl, isAlbum, isFoliaPlaylist, t, unknownArtist, view.displayTracks, view.entryKeyAt, view.playableTracks]);
     // 过滤时只放匹配项（序号徽标保留它在整张列表里的位置）。
     const items = useMemo<readonly BravaisItem[]>(() => {
         if (!view.matchIndexes) return allItems;
@@ -330,7 +335,7 @@ const view = useCollectionView({ tracks: orderedTracks, committedQuery: filter.c
     const cardsStillArriving = snapshot
         ? snapshot.status === 'idle' || snapshot.status === 'loading' || snapshot.sync.status === 'syncing'
         : false;
-    const hasReadFailed = Boolean(snapshot?.error || snapshot?.sync.status === 'interrupted');
+    const hasReadFailed = (snapshot?.error != null && !snapshot.tracksWhole) || snapshot?.sync.status === 'interrupted';
     const locate = useMemo<BravaisLayerLocate>(() => ({
         pageKey: locatePageKey,
         isFiltered,
@@ -341,6 +346,7 @@ const view = useCollectionView({ tracks: orderedTracks, committedQuery: filter.c
 
     const scopeEnabled = actions.capabilities.scope.enabled;
     const declaresScope = declaredActions.actions.includes('play-scope');
+    const declaresShuffleScope = declaredActions.actions.includes('shuffle-scope');
     const declaresEnqueueScope = declaredActions.actions.includes('enqueue-scope');
     // 完整信息条里那一小块只读信息：曲目数、总时长、来源、当前排序。
     const infoRows = useMemo<BravaisSeamInfoRow[] | undefined>(() => {
@@ -397,13 +403,13 @@ const view = useCollectionView({ tracks: orderedTracks, committedQuery: filter.c
         // 过滤中显示「匹配 / 总数」（书脊上也是它）。
         meta: view.isFilterActive ? matchLabel : t('libraryBravais.trackCount', { count: allItems.length }),
         onPlayScope: declaresScope && scopeEnabled ? callbacks.onPlayScope : undefined,
-        onShuffleScope: declaresScope && scopeEnabled ? callbacks.onShuffleScope : undefined,
+        onShuffleScope: declaresShuffleScope && scopeEnabled ? callbacks.onShuffleScope : undefined,
         onEnqueueScope: declaresEnqueueScope && scopeEnabled ? callbacks.onEnqueueScope : undefined,
         filter: seamFilter,
         collection: infoRows ? { ...seamCollection, info: infoRows } : seamCollection,
         album: seamAlbum,
         artistSongs: seamArtistSongs,
-    }), [seamAlbum, seamArtistSongs, allItems.length, callbacks, declaresEnqueueScope, declaresScope, displayTitle, infoRows, matchLabel, scopeEnabled, seamCollection, seamFilter, t, view.isFilterActive]);
+    }), [seamAlbum, seamArtistSongs, allItems.length, callbacks, declaresEnqueueScope, declaresScope, declaresShuffleScope, displayTitle, infoRows, matchLabel, scopeEnabled, seamCollection, seamFilter, t, view.isFilterActive]);
 
     const layer = useMemo<BravaisLayer>(() => ({
         key: sessionKey,
